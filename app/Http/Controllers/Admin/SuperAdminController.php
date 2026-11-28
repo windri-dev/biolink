@@ -222,6 +222,17 @@ class SuperAdminController
     }
 
     /**
+     * Show Dedicated Form to Register New User (Super Admin Only)
+     */
+    public function createUserView(): View
+    {
+        $defaultThemes = \App\Models\Theme::all();
+        return view('admin.master-control.create-user', [
+            'themes' => $defaultThemes,
+        ]);
+    }
+
+    /**
      * Register New User Exclusively by Master Admin
      */
     public function createUser(Request $request): RedirectResponse
@@ -243,21 +254,23 @@ class SuperAdminController
             ],
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:6|confirmed',
+            'is_super_admin' => 'nullable|boolean',
         ], [
             'handle.regex' => 'Username hanya boleh berisi huruf, angka, garis hubung (-), dan garis bawah (_).',
             'handle.unique' => 'Username ini sudah terdaftar oleh pengguna lain.',
             'email.unique' => 'Alamat email ini sudah terdaftar.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         $defaultTheme = \App\Models\Theme::where('slug', 'dark-luxury')->first();
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $defaultTheme) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $defaultTheme, $request) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
-                'role' => 'user',
+                'is_super_admin' => $request->boolean('is_super_admin'),
                 'status' => 'active',
             ]);
 
@@ -291,6 +304,6 @@ class SuperAdminController
             ]);
         });
 
-        return back()->with('success', "Pengguna baru @{$validated['handle']} berhasil didaftarkan oleh Master Admin!");
+        return redirect()->route('admin.master.index')->with('success', "Pengguna baru @{$validated['handle']} ({$validated['name']}) berhasil didaftarkan oleh Super Admin!");
     }
 }
