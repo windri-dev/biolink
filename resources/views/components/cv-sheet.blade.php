@@ -102,7 +102,7 @@
                 <span>Ringkasan Profesional</span>
             </h2>
             <p class="text-xs sm:text-sm leading-relaxed text-zinc-300 print-text-dark whitespace-pre-line">
-                {{ $profile->cv_summary ?: $profile->bio }}
+                {{ str_replace(['\\u2022', '\\\\n', '\\n', '\\/'], ['•', "\\n", "\\n", '/'], $profile->cv_summary ?: $profile->bio) }}
             </p>
         </section>
     @endif
@@ -142,8 +142,16 @@
                         </div>
 
                         @if(!empty($exp['description']))
-                            <div class="text-xs sm:text-sm text-zinc-300 print-text-dark leading-relaxed whitespace-pre-line">
-                                {{ $exp['description'] }}
+                            @php
+                                $desc = str_replace(['\u2022', '\\n', '\/'], ['•', "\n", '/'], $exp['description']);
+                            @endphp
+                            <div class="text-xs sm:text-sm text-zinc-300 print-text-dark leading-relaxed space-y-1">
+                                @foreach(explode("\n", $desc) as $line)
+                                    @php $trimmed = trim($line); @endphp
+                                    @if(!empty($trimmed))
+                                        <p class="{{ str_starts_with($trimmed, '•') ? 'pl-2 text-zinc-300' : '' }}">{{ $trimmed }}</p>
+                                    @endif
+                                @endforeach
                             </div>
                         @endif
                     </div>
@@ -210,7 +218,7 @@
 
                         @if(!empty($edu['description']))
                             <p class="text-xs text-zinc-300 print-text-dark leading-relaxed">
-                                {{ $edu['description'] }}
+                                {{ str_replace(['\u2022', '\\n', '\/'], ['•', "\n", '/'], $edu['description']) }}
                             </p>
                         @endif
                     </div>
